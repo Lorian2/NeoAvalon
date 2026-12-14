@@ -52,9 +52,9 @@ const BASE_SKILLS = {
 };
 
 const RESISTANCES = {
-  fortitude: { label: "Fortitude", keys: ["fortitude", "fort"] },
-  reflexos: { label: "Reflexos", keys: ["reflexos", "refl", "ref"] },
-  vontade: { label: "Vontade", keys: ["vontade", "vont", "von"] }
+  esquiva: { label: "Esquiva", keys: ["esquiva", "esq"] },
+  foco: { label: "Foco", keys: ["foco", "foc"] },
+  vigor: { label: "Vigor", keys: ["vigor", "vig"] }
 };
 
 /* ============================================================================
@@ -78,9 +78,18 @@ function readNumberProp(actor, key) {
 function readFirstNumberProp(actor, keys) {
   const props = getProps(actor);
   for (const key of keys) {
-    if (props[key] === undefined || props[key] === null || props[key] === "") continue;
-    const parsed = Number(props[key]);
-    if (Number.isFinite(parsed)) return parsed;
+    if (props[key] !== undefined && props[key] !== null && props[key] !== "") {
+      const parsed = Number(props[key]);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  const lowerMap = new Map(Object.entries(props).map(([k, v]) => [k.toLowerCase(), v]));
+  for (const key of keys) {
+    const val = lowerMap.get(key.toLowerCase());
+    if (val !== undefined && val !== null && val !== "") {
+      const parsed = Number(val);
+      if (Number.isFinite(parsed)) return parsed;
+    }
   }
   return 0;
 }
@@ -412,7 +421,7 @@ async function openResistanceDialog() {
     <div class="${MODULE_ID}-actor">Personagem: <strong>${escapeHtml(actor.name)}</strong></div>
     <div class="${MODULE_ID}-field">
       <label for="${MODULE_ID}-res-key">Resistência</label>
-      <select id="${MODULE_ID}-res-key" name="resistance">${buildOptionsHtml(resistanceOptions, "fortitude")}</select>
+      <select id="${MODULE_ID}-res-key" name="resistance">${buildOptionsHtml(resistanceOptions, "esquiva")}</select>
     </div>
     <div class="${MODULE_ID}-field">
       <label for="${MODULE_ID}-res-mode">Modo de Rolagem</label>
@@ -433,12 +442,12 @@ async function openResistanceDialog() {
   `;
 
   const computeResistance = (getVal) => {
-    const resKey = getVal("resistance") || "fortitude";
+    const resKey = getVal("resistance") || "esquiva";
     const modeKey = getVal("mode") || "normal";
     const manualBonus = Number(getVal("bonus")) || 0;
     const customLabel = String(getVal("customLabel") || "").trim();
 
-    const resEntry = RESISTANCES[resKey] ?? RESISTANCES.fortitude;
+    const resEntry = RESISTANCES[resKey] ?? RESISTANCES.esquiva;
     const resVal = readFirstNumberProp(actor, resEntry.keys);
     const dice = (ROLL_MODES[modeKey] ?? ROLL_MODES.normal).dice;
 
