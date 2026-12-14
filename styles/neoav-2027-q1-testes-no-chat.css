@@ -1,0 +1,66 @@
+#neoav-2027-q1-testes-no-chat-bar {
+  display: flex;
+  gap: 6px;
+  padding: 4px 6px;
+  margin-bottom: 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.neoav-2027-q1-testes-no-chat-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.neoav-2027-q1-testes-no-chat-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.neoav-2027-q1-testes-no-chat-actor {
+  font-size: 12px;
+  opacity: 0.85;
+  border-bottom: 1px solid var(--color-border-light-tertiary, rgba(255, 255, 255, 0.15));
+  padding-bottom: 6px;
+}
+
+.neoav-2027-q1-testes-no-chat-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.neoav-2027-q1-testes-no-chat-field label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.neoav-2027-q1-testes-no-chat-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.neoav-2027-q1-testes-no-chat-preview {
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--color-border-light-tertiary, rgba(255, 255, 255, 0.15));
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  word-break: break-word;
+}
