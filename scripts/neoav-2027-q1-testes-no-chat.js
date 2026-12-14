@@ -132,9 +132,7 @@ async function openRollDialog({ title, actor, content, bindPreview, onRoll }) {
     return;
   }
 
-  let submittedData = null;
-
-  await DialogV2.wait({
+  const submittedData = await DialogV2.wait({
     window: { title },
     position: { width: 420 },
     content: `<div class="${MODULE_ID}-dialog">${content}</div>`,
@@ -147,7 +145,7 @@ async function openRollDialog({ title, actor, content, bindPreview, onRoll }) {
         default: true,
         callback: (_event, button) => {
           const form = button.form ?? button.closest("form");
-          if (form) submittedData = new FormData(form);
+          return form ? new FormData(form) : null;
         }
       },
       {
@@ -167,7 +165,7 @@ async function openRollDialog({ title, actor, content, bindPreview, onRoll }) {
     }
   });
 
-  if (!submittedData) return;
+  if (!submittedData || submittedData === "cancel") return;
 
   const { formula, flavor } = onRoll(submittedData);
   const roll = new Roll(formula);
@@ -382,14 +380,19 @@ async function openSkillDialog() {
 
 function findChatInputContainer(root) {
   const scope = root instanceof HTMLElement ? root : document;
-  const textarea =
+  const direct =
+    scope.querySelector("#chat-form") ??
+    scope.querySelector("form.chat-form") ??
+    scope.querySelector(".chat-form") ??
+    scope.querySelector("[data-application-part='input']");
+  if (direct) return direct;
+
+  const inputEl =
+    scope.querySelector("prose-mirror") ??
     scope.querySelector("textarea.chat-input") ??
     scope.querySelector("#chat-message") ??
-    scope.querySelector("#chat-form textarea") ??
-    scope.querySelector("form.chat-form textarea");
-
-  if (!textarea) return null;
-  return textarea.closest("#chat-form, form.chat-form, .chat-form") ?? textarea.parentElement;
+    scope.querySelector("textarea");
+  return inputEl?.closest("form, [data-application-part], div") ?? inputEl?.parentElement ?? null;
 }
 
 function createActionButton(label, iconClass, handler) {
@@ -432,6 +435,11 @@ Hooks.on("renderChatLog", (_app, html) => {
   injectChatButtons(root);
 });
 
+Hooks.on("renderChatInput", (_app, html) => {
+  const root = html?.[0] ?? html;
+  injectChatButtons(root);
+});
+
 Hooks.once("ready", () => {
-  injectChatButtons(document);
+  injectChatButtons(ui.chat?.element ?? document);
 });
