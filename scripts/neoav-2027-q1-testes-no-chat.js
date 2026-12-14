@@ -51,6 +51,12 @@ const BASE_SKILLS = {
   vei: "Veículos"
 };
 
+const RESISTANCES = {
+  fortitude: { label: "Fortitude", keys: ["fortitude", "fort"] },
+  reflexos: { label: "Reflexos", keys: ["reflexos", "refl", "ref"] },
+  vontade: { label: "Vontade", keys: ["vontade", "vont", "von"] }
+};
+
 /* ============================================================================
  * Utilitários
  * ========================================================================== */
@@ -67,6 +73,16 @@ function readNumberProp(actor, key) {
   const raw = getProps(actor)[key];
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function readFirstNumberProp(actor, keys) {
+  const props = getProps(actor);
+  for (const key of keys) {
+    if (props[key] === undefined || props[key] === null || props[key] === "") continue;
+    const parsed = Number(props[key]);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
 }
 
 function readTextProp(actor, key) {
@@ -374,6 +390,82 @@ async function openSkillDialog() {
   });
 }
 
+async function openResistanceDialog() {
+  const actor = getActiveActor();
+  if (!actor) {
+    ui.notifications.warn("Selecione um token no mapa ou vincule um personagem ao seu usuário.");
+    return;
+  }
+
+  const resistanceOptions = Object.fromEntries(
+    Object.entries(RESISTANCES).map(([key, { label, keys }]) => [
+      key,
+      `${label} (${formatSigned(readFirstNumberProp(actor, keys))})`
+    ])
+  );
+
+  const modeOptions = Object.fromEntries(
+    Object.entries(ROLL_MODES).map(([key, { label }]) => [key, label])
+  );
+
+  const content = `
+    <div class="${MODULE_ID}-actor">Personagem: <strong>${escapeHtml(actor.name)}</strong></div>
+    <div class="${MODULE_ID}-field">
+      <label for="${MODULE_ID}-res-key">Resistência</label>
+      <select id="${MODULE_ID}-res-key" name="resistance">${buildOptionsHtml(resistanceOptions, "fortitude")}</select>
+    </div>
+    <div class="${MODULE_ID}-field">
+      <label for="${MODULE_ID}-res-mode">Modo de Rolagem</label>
+      <select id="${MODULE_ID}-res-mode" name="mode">${buildOptionsHtml(modeOptions, "normal")}</select>
+    </div>
+    <div class="${MODULE_ID}-field">
+      <label for="${MODULE_ID}-res-bonus">Bônus Manual</label>
+      <input id="${MODULE_ID}-res-bonus" type="number" name="bonus" value="0" step="1" />
+    </div>
+    <div class="${MODULE_ID}-field">
+      <label for="${MODULE_ID}-res-label">Rótulo Personalizado</label>
+      <input id="${MODULE_ID}-res-label" type="text" name="customLabel" placeholder="Opcional..." />
+    </div>
+    <div class="${MODULE_ID}-field">
+      <label>Prévia da Fórmula</label>
+      <div class="${MODULE_ID}-preview" data-preview></div>
+    </div>
+  `;
+
+  const computeResistance = (getVal) => {
+    const resKey = getVal("resistance") || "fortitude";
+    const modeKey = getVal("mode") || "normal";
+    const manualBonus = Number(getVal("bonus")) || 0;
+    const customLabel = String(getVal("customLabel") || "").trim();
+
+    const resEntry = RESISTANCES[resKey] ?? RESISTANCES.fortitude;
+    const resVal = readFirstNumberProp(actor, resEntry.keys);
+    const dice = (ROLL_MODES[modeKey] ?? ROLL_MODES.normal).dice;
+
+    const formula = buildFormula(dice, [
+      { value: resVal, tag: resEntry.label },
+      { value: manualBonus, tag: "Bônus" }
+    ]);
+
+    const baseTitle = customLabel || `Teste de ${resEntry.label}`;
+    const flavor = `<strong>${escapeHtml(baseTitle)}</strong> <small>(${escapeHtml(ROLL_MODES[modeKey]?.label ?? "Normal")})</small>`;
+    return { formula, flavor };
+  };
+
+  await openRollDialog({
+    title: "Teste de Resistência",
+    actor,
+    content,
+    bindPreview: (form) => {
+      const previewEl = form.querySelector("[data-preview]");
+      if (!previewEl) return;
+      const { formula } = computeResistance((name) => form.querySelector(`[name="${name}"]`)?.value);
+      previewEl.textContent = formula;
+    },
+    onRoll: (formData) => computeResistance((name) => formData.get(name))
+  });
+}
+
 /* ============================================================================
  * Injeção dos botões acima da caixa de mensagem do chat (Foundry v14)
  * ========================================================================== */
@@ -425,8 +517,9 @@ function injectChatButtons(root) {
 
   const d20Btn = createActionButton("Teste d20", "fa-solid fa-dice-d20", openD20Dialog);
   const skillBtn = createActionButton("Teste de Perícia", "fa-solid fa-list-check", openSkillDialog);
+  const resBtn = createActionButton("Teste de Resistência", "fa-solid fa-shield-halved", openResistanceDialog);
 
-  bar.append(d20Btn, skillBtn);
+  bar.append(d20Btn, skillBtn, resBtn);
   container.parentElement.insertBefore(bar, container);
 }
 
