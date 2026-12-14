@@ -52,9 +52,9 @@ const BASE_SKILLS = {
 };
 
 const RESISTANCES = {
-  esquiva: { label: "Esquiva", keys: ["esquiva", "esq"] },
-  foco: { label: "Foco", keys: ["foco", "foc"] },
-  vigor: { label: "Vigor", keys: ["vigor", "vig"] }
+  esquiva: { label: "Esquiva", keys: ["res_esquiva", "esquiva", "esq"] },
+  foco: { label: "Foco", keys: ["res_foco", "foco", "foc"] },
+  vigor: { label: "Vigor", keys: ["res_vigor", "vigor", "vig"] }
 };
 
 /* ============================================================================
