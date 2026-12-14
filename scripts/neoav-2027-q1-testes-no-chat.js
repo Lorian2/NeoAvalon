@@ -127,7 +127,7 @@ function getSkillLabels(actor) {
 
 async function openRollDialog({ title, actor, content, bindPreview, onRoll }) {
   const DialogV2 = foundry?.applications?.api?.DialogV2;
-  if (!DialogV2) {
+  if (!DialogV2?.wait) {
     ui.notifications.error("DialogV2 não disponível nesta versão do Foundry VTT.");
     return;
   }
@@ -136,7 +136,9 @@ async function openRollDialog({ title, actor, content, bindPreview, onRoll }) {
 
   await DialogV2.wait({
     window: { title },
-    content: `<form class="${MODULE_ID}-dialog">${content}</form>`,
+    position: { width: 420 },
+    content: `<div class="${MODULE_ID}-dialog">${content}</div>`,
+    rejectClose: false,
     buttons: [
       {
         action: "roll",
@@ -144,7 +146,8 @@ async function openRollDialog({ title, actor, content, bindPreview, onRoll }) {
         icon: "fa-solid fa-dice-d20",
         default: true,
         callback: (_event, button) => {
-          submittedData = new FormData(button.form);
+          const form = button.form ?? button.closest("form");
+          if (form) submittedData = new FormData(form);
         }
       },
       {
@@ -154,7 +157,8 @@ async function openRollDialog({ title, actor, content, bindPreview, onRoll }) {
       }
     ],
     render: (_event, dialog) => {
-      const form = dialog.element?.querySelector(`form.${MODULE_ID}-dialog`);
+      const root = dialog?.element ?? dialog;
+      const form = root?.querySelector("form") ?? root?.querySelector(`.${MODULE_ID}-dialog`);
       if (!form) return;
       const update = () => bindPreview(form);
       form.addEventListener("input", update);
@@ -267,7 +271,7 @@ async function openD20Dialog() {
       const previewEl = form.querySelector("[data-preview]");
       if (!previewEl) return;
       const { formula } = computeD20((name) => {
-        const el = form.elements.namedItem(name);
+        const el = form.querySelector(`[name="${name}"]`);
         return el?.type === "checkbox" ? el.checked : el?.value;
       });
       previewEl.textContent = formula;
@@ -365,7 +369,7 @@ async function openSkillDialog() {
     bindPreview: (form) => {
       const previewEl = form.querySelector("[data-preview]");
       if (!previewEl) return;
-      const { formula } = computeSkill((name) => form.elements.namedItem(name)?.value);
+      const { formula } = computeSkill((name) => form.querySelector(`[name="${name}"]`)?.value);
       previewEl.textContent = formula;
     },
     onRoll: (formData) => computeSkill((name) => formData.get(name))
@@ -388,6 +392,24 @@ function findChatInputContainer(root) {
   return textarea.closest("#chat-form, form.chat-form, .chat-form") ?? textarea.parentElement;
 }
 
+function createActionButton(label, iconClass, handler) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = BTN_CLASS;
+  btn.innerHTML = `<i class="${iconClass}"></i> ${label}`;
+  btn.addEventListener("click", async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      await handler();
+    } catch (err) {
+      console.error(`[${MODULE_ID}] Erro ao executar ação:`, err);
+      ui.notifications?.error(`Erro no módulo ${MODULE_ID}: ${err?.message ?? err}`);
+    }
+  });
+  return btn;
+}
+
 function injectChatButtons(root) {
   const container = findChatInputContainer(root);
   if (!container || !container.parentElement) return;
@@ -398,17 +420,8 @@ function injectChatButtons(root) {
   const bar = document.createElement("div");
   bar.id = BAR_ID;
 
-  const d20Btn = document.createElement("button");
-  d20Btn.type = "button";
-  d20Btn.className = BTN_CLASS;
-  d20Btn.innerHTML = '<i class="fa-solid fa-dice-d20"></i> Teste d20';
-  d20Btn.addEventListener("click", () => openD20Dialog());
-
-  const skillBtn = document.createElement("button");
-  skillBtn.type = "button";
-  skillBtn.className = BTN_CLASS;
-  skillBtn.innerHTML = '<i class="fa-solid fa-list-check"></i> Teste de Perícia';
-  skillBtn.addEventListener("click", () => openSkillDialog());
+  const d20Btn = createActionButton("Teste d20", "fa-solid fa-dice-d20", openD20Dialog);
+  const skillBtn = createActionButton("Teste de Perícia", "fa-solid fa-list-check", openSkillDialog);
 
   bar.append(d20Btn, skillBtn);
   container.parentElement.insertBefore(bar, container);

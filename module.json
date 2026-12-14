@@ -2,14 +2,14 @@
   "id": "neoav-2027-q1-testes-no-chat",
   "title": "Neo Avalon 2027 Q1 Testes no Chat",
   "description": "Adiciona os botões Teste d20 e Teste de Perícia acima da caixa de mensagem do chat integrado ao Custom System Builder.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
   },
   "url": "https://github.com/Lorian2/NeoAvalon",
   "manifest": "https://raw.githubusercontent.com/Lorian2/NeoAvalon/main/module.json",
-  "download": "https://github.com/Lorian2/NeoAvalon/archive/refs/tags/v1.0.0.zip",
+  "download": "https://github.com/Lorian2/NeoAvalon/archive/refs/tags/v1.0.1.zip",
   "esmodules": [
     "scripts/neoav-2027-q1-testes-no-chat.js"
   ],
