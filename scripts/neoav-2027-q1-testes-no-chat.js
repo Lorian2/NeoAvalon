@@ -312,7 +312,6 @@ async function openSkillDialog() {
   }
 
   const skillLabels = getSkillLabels(actor);
-  const halfLevel = getHalfLevel(actor);
 
   const skillOptions = Object.fromEntries(
     Object.entries(skillLabels).map(([key, label]) => [
@@ -333,7 +332,7 @@ async function openSkillDialog() {
   );
 
   const content = `
-    <div class="${MODULE_ID}-actor">Personagem: <strong>${escapeHtml(actor.name)}</strong> (Metade do nível: ${formatSigned(halfLevel)})</div>
+    <div class="${MODULE_ID}-actor">Personagem: <strong>${escapeHtml(actor.name)}</strong></div>
     <div class="${MODULE_ID}-field">
       <label for="${MODULE_ID}-skill-key">Perícia</label>
       <select id="${MODULE_ID}-skill-key" name="skill">${buildOptionsHtml(skillOptions, "atn")}</select>
@@ -376,7 +375,6 @@ async function openSkillDialog() {
     const formula = buildFormula(dice, [
       { value: skillVal, tag: skillName },
       { value: attrVal, tag: attrName },
-      { value: halfLevel, tag: "Metade do Nível" },
       { value: manualBonus, tag: "Bônus" }
     ]);
 
