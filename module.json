@@ -8,7 +8,7 @@
     "verified": "14"
   },
   "url": "https://github.com/shiroyon/Neo-Avalon-2027-Q1-Testes-no-Chat",
-  "manifest": "https://raw.githubusercontent.com/shiroyon/Neo-Avalon-2027-Q1-Testes-no-Chat/refs/heads/v1.0.7-agy/module.json",
+  "manifest": "https://raw.githubusercontent.com/shiroyon/Neo-Avalon-2027-Q1-Testes-no-Chat/refs/heads/v1.0.8-agy/module.json",
   "download": "https://github.com/shiroyon/Neo-Avalon-2027-Q1-Testes-no-Chat/archive/refs/heads/v1.0.7-agy.zip",
   "esmodules": [
     "scripts/neoav-2027-q1-testes-no-chat.js"
