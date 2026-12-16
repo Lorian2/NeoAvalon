@@ -312,7 +312,6 @@ async function openSkillDialog() {
   }
 
   const skillLabels = getSkillLabels(actor);
-  const halfLevel = getHalfLevel(actor);
 
   const skillOptions = Object.fromEntries(
     Object.entries(skillLabels).map(([key, label]) => [
@@ -333,7 +332,7 @@ async function openSkillDialog() {
   );
 
   const content = `
-    <div class="${MODULE_ID}-actor">Personagem: <strong>${escapeHtml(actor.name)}</strong> (Metade do nível: ${formatSigned(halfLevel)})</div>
+    <div class="${MODULE_ID}-actor">Personagem: <strong>${escapeHtml(actor.name)}</strong></div>
     <div class="${MODULE_ID}-field">
       <label for="${MODULE_ID}-skill-key">Perícia</label>
       <select id="${MODULE_ID}-skill-key" name="skill">${buildOptionsHtml(skillOptions, "atn")}</select>
@@ -376,7 +375,6 @@ async function openSkillDialog() {
     const formula = buildFormula(dice, [
       { value: skillVal, tag: skillName },
       { value: attrVal, tag: attrName },
-      { value: halfLevel, tag: "Metade do Nível" },
       { value: manualBonus, tag: "Bônus" }
     ]);
 
@@ -475,6 +473,145 @@ async function openResistanceDialog() {
   });
 }
 
+async function openAttributesDialog() {
+  const DialogV2 = foundry?.applications?.api?.DialogV2;
+  if (!DialogV2?.wait) {
+    ui.notifications.error("DialogV2 não disponível nesta versão do Foundry VTT.");
+    return;
+  }
+
+  const escolha = await DialogV2.wait({
+    window: {
+      title: "Rolagem de Atributos (4d6dl1)",
+      icon: "fa-solid fa-dice-d6"
+    },
+    position: {
+      width: 360
+    },
+    content: `
+      <div style="display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0;">
+        <label for="atr-suplente" style="margin: 0; line-height: 1.2; white-space: nowrap; cursor: pointer;">Incluir Suplente (sétima rolagem)</label>
+        <input type="checkbox" id="atr-suplente" name="suplente" style="margin: 0; flex: 0 0 auto;" />
+      </div>
+    `,
+    buttons: [
+      {
+        action: "rolar",
+        label: "Rolar",
+        icon: "fa-solid fa-dice",
+        default: true,
+        callback: (_event, button) => ({
+          action: "rolar",
+          suplente: button.form?.elements.suplente?.checked ?? false
+        })
+      },
+      {
+        action: "cancelar",
+        label: "Cancelar",
+        icon: "fa-solid fa-xmark"
+      }
+    ],
+    rejectClose: false
+  });
+
+  if (!escolha || escolha.action !== "rolar") return;
+
+  const quantidade = escolha.suplente ? 7 : 6;
+  const rolls = [];
+  for (let i = 0; i < quantidade; i++) {
+    const roll = new Roll("4d6dl1");
+    await roll.evaluate();
+    rolls.push(roll);
+  }
+
+  const calcularAtributo = (valor) => Math.max(-2, Math.floor((valor - 10) / 2));
+  const formatarAtributo = (mod) => (mod > 0 ? `+${mod}` : `${mod}`);
+  const estiloParaSoma = (soma) => (soma < 6 ? ' style="color: red;"' : "");
+
+  const principais = rolls
+    .slice(0, 6)
+    .map((r) => r.total)
+    .sort((a, b) => b - a);
+  const atributos = principais.map(calcularAtributo);
+  const atributosFormatados = atributos.map(formatarAtributo);
+  const somaAtributos = atributos.reduce((acc, mod) => acc + mod, 0);
+
+  const cellStyle = "text-align: center; padding: 5px 8px; line-height: 1;";
+
+  let linhasTabela = principais
+    .map(
+      (valor, index) => `
+        <tr>
+          <td style="${cellStyle}">${valor}</td>
+          <td style="${cellStyle}">${atributosFormatados[index]}</td>
+        </tr>
+      `
+    )
+    .join("");
+
+  let notaSuplente = "";
+  let linhaSomaSuplente = "";
+
+  if (escolha.suplente) {
+    notaSuplente = `<p style="font-size: 0.85em; margin-bottom: 6px; line-height: 1.25;">Se a Soma dos Atributos for inferior a 6, troque o menor valor pelo Suplente e faça a soma novamente. Se a nova soma ainda for insatisfatória, role novamente.</p>`;
+
+    const valorSuplente = rolls[6].total;
+    const atributoSuplente = formatarAtributo(calcularAtributo(valorSuplente));
+    const suplenteCellStyle = `${cellStyle} color: #0000FF;`;
+
+    linhasTabela += `
+      <tr style="color: #0000FF;">
+        <td style="${suplenteCellStyle}">${valorSuplente} (Suplente)</td>
+        <td style="${suplenteCellStyle}">${atributoSuplente}</td>
+      </tr>
+    `;
+
+    if (somaAtributos < 6) {
+      const comSuplente = [...principais.slice(0, 5), valorSuplente];
+      const somaComSuplente = comSuplente
+        .map(calcularAtributo)
+        .reduce((acc, mod) => acc + mod, 0);
+
+      linhaSomaSuplente = `<p${estiloParaSoma(somaComSuplente)}><strong>Soma dos Atributos (Suplente):</strong> ${somaComSuplente}</p>`;
+    }
+  }
+
+  const resumoHtml = `
+    <div class="atributos-resumo">
+      ${notaSuplente}
+      <table style="width: 100%; border-collapse: collapse; text-align: center; margin-bottom: 6px;">
+        <thead>
+          <tr>
+            <th style="${cellStyle}">Rolagens</th>
+            <th style="${cellStyle}">Atributos</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${linhasTabela}
+        </tbody>
+      </table>
+      <p${estiloParaSoma(somaAtributos)}><strong>Soma dos Atributos:</strong> ${somaAtributos}</p>
+      ${linhaSomaSuplente}
+    </div>
+  `;
+
+  const message = new ChatMessage({
+    speaker: ChatMessage.getSpeaker(),
+    flavor: escolha.suplente
+      ? "Rolagem de Atributos (6× 4d6dl1 + Suplente)"
+      : "Rolagem de Atributos (6× 4d6dl1)",
+    content: resumoHtml,
+    rolls,
+    sound: CONFIG.sounds.dice
+  });
+
+  message.applyMode(game.settings.get("core", "messageMode"));
+
+  const messageData = message.toObject();
+  messageData.rolls = rolls;
+  await ChatMessage.create(messageData);
+}
+
 /* ============================================================================
  * Injeção dos botões acima da caixa de mensagem do chat (Foundry v14)
  * ========================================================================== */
@@ -525,10 +662,11 @@ function injectChatButtons(root) {
   bar.id = BAR_ID;
 
   const d20Btn = createActionButton("Teste d20", "fa-solid fa-dice-d20", openD20Dialog);
-  const skillBtn = createActionButton("Teste de Perícia", "fa-solid fa-list-check", openSkillDialog);
-  const resBtn = createActionButton("Teste de Resistência", "fa-solid fa-shield-halved", openResistanceDialog);
+  const skillBtn = createActionButton("Perícia", "fa-solid fa-list-check", openSkillDialog);
+  const attrBtn = createActionButton("Atributos", "fa-solid fa-user", openAttributesDialog);
+  const resBtn = createActionButton("Resistência", "fa-solid fa-shield-halved", openResistanceDialog);
 
-  bar.append(d20Btn, skillBtn, resBtn);
+  bar.append(d20Btn, skillBtn, attrBtn, resBtn);
   container.parentElement.insertBefore(bar, container);
 }
 
