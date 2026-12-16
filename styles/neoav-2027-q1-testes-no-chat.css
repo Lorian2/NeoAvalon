@@ -1,6 +1,6 @@
 #neoav-2027-q1-testes-no-chat-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   padding: 4px 6px;
   margin-bottom: 4px;
@@ -12,7 +12,8 @@
 }
 
 .neoav-2027-q1-testes-no-chat-btn {
-  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -24,6 +25,8 @@
   line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: auto;
 }
 
